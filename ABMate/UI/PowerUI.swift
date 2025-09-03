@@ -1,0 +1,161 @@
+//
+//  PowerUI.swift
+//  ABMate
+//
+//  Created by Bluetrum on 2022/2/21.
+//
+
+import UIKit
+import SnapKit
+
+private let MARGIN: CGFloat = 8
+
+// MARK: - 设备电量视图
+class PowerUI: UIView {
+    
+    private var leftSideImageView: UIImageView!
+    private var leftSideLabel: UILabel!
+    
+    private var rightSideImageView: UIImageView!
+    private var rightSideLabel: UILabel!
+    
+    private var caseImageView: UIImageView!
+    private var caseLabel: UILabel!
+    
+    // MARK: - Public API
+    public var leftSideImage: UIImage? = nil {
+        didSet {
+            leftSideImageView.image = leftSideImage
+        }
+    }
+    
+    public var rightSideImage: UIImage? = nil {
+        didSet {
+            rightSideImageView.image = rightSideImage
+        }
+    }
+    
+    public var caseImage: UIImage? = nil {
+        didSet {
+            caseImageView.image = caseImage
+        }
+    }
+    
+    public var leftBatteryLevel: Int? = nil {
+        didSet {
+            if let leftBatteryLevel = leftBatteryLevel {
+                leftSideLabel.text = "\(leftBatteryLevel)%"
+            } else {
+                leftSideLabel.text = "?"
+            }
+        }
+    }
+    
+    public var rightBatteryLevel: Int? = nil {
+        didSet {
+            if let rightBatteryLevel = rightBatteryLevel {
+                rightSideLabel.text = "\(rightBatteryLevel)%"
+            } else {
+                rightSideLabel.text = "?"
+            }
+        }
+    }
+    
+    public var caseBatteryLevel: Int? = nil {
+        didSet {
+            if let caseBatteryLevel = caseBatteryLevel {
+                caseLabel.text = "\(caseBatteryLevel)%"
+            } else {
+                caseLabel.text = "?"
+            }
+        }
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setupViews()
+    }
+    
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        setupViews()
+    }
+    
+    private func setupViews() {
+        backgroundColor =  UIColor(white: 0.9, alpha: 1.0)
+        roundCorners(radius: 8)
+        
+        // 左右耳机和耳机盒图片容器
+        let imageContainerView = UIView()
+        addSubview(imageContainerView)
+        
+        leftSideLabel = UILabel()
+        rightSideLabel = UILabel()
+        caseLabel = UILabel()
+        
+        // 三个电量标签
+        addSubview(leftSideLabel)
+        addSubview(rightSideLabel)
+        addSubview(caseLabel)
+        
+        leftBatteryLevel    = nil
+        rightBatteryLevel   = nil
+        caseBatteryLevel    = nil
+        
+        leftSideLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview().multipliedBy(0.25)
+            make.bottom.equalToSuperview().offset(-MARGIN)
+        }
+        rightSideLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview().multipliedBy(0.75)
+            make.bottom.equalToSuperview().offset(-MARGIN)
+        }
+        caseLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview().multipliedBy(1.5)
+            make.top.equalTo(imageContainerView.snp.bottom).offset(MARGIN)
+        }
+        
+        // 耳机和耳机盒图片
+        leftSideImageView = UIImageView()
+        leftSideImageView.contentMode = .scaleAspectFit
+        
+        rightSideImageView = UIImageView()
+        rightSideImageView.contentMode = .scaleAspectFit
+        
+        caseImageView = UIImageView()
+        caseImageView.contentMode = .scaleAspectFit
+        
+        imageContainerView.addSubview(leftSideImageView)
+        imageContainerView.addSubview(rightSideImageView)
+        imageContainerView.addSubview(caseImageView)
+        
+        leftSideImageView.snp.makeConstraints { make in
+            make.left.equalToSuperview().offset(MARGIN)
+            make.right.equalTo(imageContainerView.snp.centerX).dividedBy(2).offset(-MARGIN)
+            make.centerY.equalTo(caseImageView)
+        }
+        
+        rightSideImageView.snp.makeConstraints { make in
+            make.centerY.equalTo(caseImageView)
+            make.left.equalTo(imageContainerView.snp.centerX).dividedBy(2).offset(MARGIN)
+            make.right.equalTo(imageContainerView.snp.centerX).offset(-MARGIN)
+        }
+        
+        caseImageView.snp.makeConstraints { make in
+            make.right.equalToSuperview().offset(-MARGIN)
+            make.left.equalTo(imageContainerView.snp.centerX).offset(MARGIN)
+        }
+        
+        // MARK: Image Container View
+        imageContainerView.snp.makeConstraints { make in
+            make.top.equalToSuperview().offset(MARGIN)
+            make.left.equalToSuperview().offset(MARGIN)
+            make.right.equalToSuperview().offset(-MARGIN)
+            make.height.equalTo(caseImageView).offset(MARGIN * 2)
+        }
+        
+        snp.makeConstraints { make in
+            make.bottom.equalTo(caseLabel).offset(MARGIN)
+        }
+    }
+}
