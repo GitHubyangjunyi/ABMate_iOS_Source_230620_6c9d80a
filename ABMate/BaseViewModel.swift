@@ -18,7 +18,6 @@ class BaseViewModel {
     lazy var deviceCommManager = sharedDeviceRepo.deviceCommManager
     
     // MARK: - 连接设备
-    
     func connect(_ device: ABDevice) {
         sharedDeviceRepo.connect(device)
     }
@@ -56,9 +55,7 @@ class BaseViewModel {
         sharedDeviceRepo.sendRequest(request, completion: completion)
     }
     
-    func sendRequest(_ request: Request,
-                     completion: @escaping SimpleRequestCompletion,
-                     resultChecker: @escaping (_ results: [UInt8: Bool]) -> Bool) {
+    func sendRequest(_ request: Request, completion: @escaping SimpleRequestCompletion, resultChecker: @escaping (_ results: [UInt8: Bool]) -> Bool) {
         sendRequest(request) { _, result, timeout in
             if timeout {
                 completion(nil, true)
@@ -74,13 +71,11 @@ class BaseViewModel {
         }
     }
     
-    func sendRequestExpectAllSuccess(_ request: Request,
-                                     completion: @escaping SimpleRequestCompletion) {
+    func sendRequestExpectAllSuccess(_ request: Request, completion: @escaping SimpleRequestCompletion) {
         sendRequest(request, completion: completion, resultChecker: checkIfResponseAllSuccess)
     }
     
-    func sendRequestExpectAtLeastOneSuccess(_ request: Request,
-                                            completion: @escaping SimpleRequestCompletion) {
+    func sendRequestExpectAtLeastOneSuccess(_ request: Request, completion: @escaping SimpleRequestCompletion) {
         sendRequest(request, completion: completion, resultChecker: checkIfResponseAtLeastOneSuccess)
     }
     
@@ -89,13 +84,11 @@ class BaseViewModel {
     }
     
     // MARK: - 当前连接设备
-    
     var activeDevice: BehaviorRelay<ABDevice?> {
         return sharedDeviceRepo.activeDevice
     }
     
     // MARK: - 获取信息
-    
     var devicePower: BehaviorRelay<DevicePower?> {
         return sharedDeviceRepo.devicePower
     }
@@ -233,107 +226,90 @@ class BaseViewModel {
     }
     
     // MARK: - Requests
-    
     // EQ Setting
-    
     func sendEqRequest(_ request: EqRequest, completion: @escaping SimpleRequestCompletion) {
         sendRequest(request, completion: completion)
     }
     
     // Auto Shutdown
-    
-    func setAutoShutdownSetting(_ setting: AutoShutdownSetting,
-                                completion: @escaping SimpleRequestCompletion) {
+    func setAutoShutdownSetting(_ setting: AutoShutdownSetting, completion: @escaping SimpleRequestCompletion) {
         let request = AutoShutdownRequest(setting)
         sendRequest(request, completion: completion)
     }
     
     // Factory Reset
-    
     func doFactoryReset(completion: @escaping SimpleRequestCompletion) {
         let request = FactoryResetRequest()
         sendRequest(request, completion: completion)
     }
     
     // Work Mode
-    
     func setWorkMode(_ mode: WorkMode, completion: @escaping SimpleRequestCompletion) {
         let request = WorkModeRequest(mode)
         sendRequest(request, completion: completion)
     }
     
     // In Ear Detect
-    
     func enableInEarDetect(_ enable: Bool, completion: @escaping SimpleRequestCompletion) {
         let request = InEarDetectRequest(enable)
         sendRequest(request, completion: completion)
     }
     
     // Language Setting
-    
     func setLanguageSetting(_ setting: LanguageSetting, completion: @escaping SimpleRequestCompletion) {
         let request = LanguageRequest(setting)
         sendRequest(request, completion: completion)
     }
     
     // Find Device
-    
     func doFindDevice(_ enable: Bool, completion: @escaping SimpleRequestCompletion) {
         let request = FindDeviceRequest(enable)
         sendRequest(request, completion: completion)
     }
     
     // Auto Answer
-    
     func enableAutoAnswer(_ enable: Bool, completion: @escaping SimpleRequestCompletion) {
         let request = AutoAnswerRequest(enable)
         sendRequest(request, completion: completion)
     }
     
     // ANC Mode
-    
     func setAncMode(_ mode: AncRequest.AncMode, completion: @escaping SimpleRequestCompletion) {
         let request = AncRequest.modeRequest(ancMode: mode)
         sendRequest(request, completion: completion)
     }
     
     // Bluetooth Name
-    
     func setBluetoothName(_ name: String, completion: @escaping SimpleRequestCompletion) {
         let request = BluetoothNameRequest(name)
         sendRequest(request, completion: completion)
     }
     
     // LED Mode
-    
     func setLedOn(_ ledOn: Bool, completion: @escaping SimpleRequestCompletion) {
         let request = LedSwitchRequest(ledOn)
         sendRequest(request, completion: completion)
     }
     
     // Clear Pair Record
-    
     func doClearPairRecord(completion: @escaping SimpleRequestCompletion) {
         let request = ClearPairRecordRequest()
         sendRequest(request, completion: completion)
     }
     
     // ANC Gain
-    
     func setAncGain(_ gain: UInt8, completion: @escaping SimpleRequestCompletion) {
         let request = AncRequest.ncLevelRequest(ncLevel: gain)
         sendRequest(request, completion: completion)
     }
     
     // Transparency Gain
-    
     func setTransparencyGain(_ gain: UInt8, completion: @escaping SimpleRequestCompletion) {
         let request = AncRequest.transparencyLevelRequest(transparencyLevel: gain)
         sendRequest(request, completion: completion)
     }
     
     // Music Control
-    
     func setMusicControl(_ type: MusicControlType, completion: @escaping SimpleRequestCompletion) {
         let request = MusicControlRequest(type)
         sendRequest(request) { _, result, timeout in

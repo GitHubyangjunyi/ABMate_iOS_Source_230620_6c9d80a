@@ -9,6 +9,7 @@ import Foundation
 import DeviceManager
 import RxRelay
 
+// MARK: - 设备通信的协调器
 public class DefaultDeviceCommManager: DeviceCommManager {
     
     public let devicePower: BehaviorRelay<DevicePower?> = BehaviorRelay(value: nil)
@@ -37,7 +38,7 @@ public class DefaultDeviceCommManager: DeviceCommManager {
     public let deviceSpatialAudioMode: BehaviorRelay<SpatialAudioMode?> = BehaviorRelay(value: nil)
     public let deviceMultipointStatus: BehaviorRelay<Bool?> = BehaviorRelay(value: nil)
     public let deviceMultipointInfo: BehaviorRelay<Multipoint?> = BehaviorRelay(value: nil)
-//    public let deviceMultipointEvent: BehaviorRelay<Multipoint?> = BehaviorRelay(value: nil)
+    // public let deviceMultipointEvent: BehaviorRelay<Multipoint?> = BehaviorRelay(value: nil)
     public let deviceVoiceRecognitionStatus: BehaviorRelay<Bool?> = BehaviorRelay(value: nil)
     public let deviceAncFadeStatus: BehaviorRelay<Bool?> = BehaviorRelay(value: nil)
     public let deviceBassEngineStatus: BehaviorRelay<Bool?> = BehaviorRelay(value: nil)
@@ -61,6 +62,7 @@ public class DefaultDeviceCommManager: DeviceCommManager {
     }
     
     public override func sendRequest(_ request: Request, completion: RequestCompletion?) {
+        // MARK: - ⚠️就算外面调用没有传递completion这里会再包一层completion进行注册,便于处理结果
         let requestCompletion: RequestCompletion = { [weak self] request, result, timeout in
             if let completion = completion {
                 completion(request, result, timeout)
@@ -78,7 +80,6 @@ public class DefaultDeviceCommManager: DeviceCommManager {
         // Here choose the first one method
         
         let command = request.getCommand()
-        
         // ResponsePayloadHandler.self
         if let tlvRequest = request as? TlvRequest,
            let tlvResult = result as? TlvResponse {
@@ -171,8 +172,6 @@ public class DefaultDeviceCommManager: DeviceCommManager {
         }
     }
     
-    //
-    
     private func deviceKeySettingsChanged(_ newKeySettings: [KeyType: KeyFunction]) {
         if var settings = deviceKeySettings.value {
             settings.merge(newKeySettings) { (_, new) in new }
@@ -184,7 +183,6 @@ public class DefaultDeviceCommManager: DeviceCommManager {
     
     /// 注册回复数据处理类
     private func registerDefaultResponseCallables() {
-        
         registerResponseCallables([
             Command.COMMAND_DEVICE_INFO:        ResponsePayloadHandler.self,
             Command.COMMAND_EQ:                 ResponsePayloadHandler.self,
@@ -212,7 +210,6 @@ public class DefaultDeviceCommManager: DeviceCommManager {
     /// 注册设备上传通知的处理类和回调
     /// callableType可以替换成自己想要的处理方法和结果
     private func registerDefaultNotificationCallables() {
-        
         registerNotificationCallback(Command.NOTIFICATION_DEVICE_POWER, callableType: PowerPayloadHandler.self)           { self.devicePower.accept($0 as? DevicePower) }
         registerNotificationCallback(Command.NOTIFICATION_EQ_SETTING, callableType: RemoteEqSettingPayloadHandler.self)   { self.deviceEqSetting.accept($0 as? RemoteEqSetting) }
         registerNotificationCallback(Command.NOTIFICATION_KEY_SETTINGS, callableType: KeyPayloadHandler.self)             { self.deviceKeySettings.accept($0 as? [KeyType: KeyFunction]) }
@@ -238,7 +235,6 @@ public class DefaultDeviceCommManager: DeviceCommManager {
     /// 注册获取设备信息的处理类和回调
     /// callableType可以替换成自己想要的处理方法和结果
     private func registerDefaultDeviceInfoCallables() {
-        
         registerDeviceInfoCallback(Command.INFO_DEVICE_POWER, callableType: PowerPayloadHandler.self)                   { self.devicePower.accept($0 as? DevicePower) }
         registerDeviceInfoCallback(Command.INFO_FIRMWARE_VERSION, callableType: UInt32PayloadHandler.self)              { self.deviceFirmwareVersion.accept($0 as? UInt32) }
         registerDeviceInfoCallback(Command.INFO_BLUETOOTH_NAME, callableType: StringPayloadHandler.self)                { self.deviceName.accept($0 as? String) }
@@ -326,7 +322,7 @@ public class DefaultDeviceCommManager: DeviceCommManager {
         deviceSpatialAudioMode.accept(nil)
         deviceMultipointStatus.accept(nil)
         deviceMultipointInfo.accept(nil)
-//        deviceMultipointEvent.accept(nil)
+        // deviceMultipointEvent.accept(nil)
         deviceVoiceRecognitionStatus.accept(nil)
         deviceAncFadeStatus.accept(nil)
         deviceBassEngineStatus.accept(nil)
@@ -335,5 +331,4 @@ public class DefaultDeviceCommManager: DeviceCommManager {
         deviceAntiWindNoise.accept(nil)
         deviceCapacities.accept(nil)
     }
-    
 }

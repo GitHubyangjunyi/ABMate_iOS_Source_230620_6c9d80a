@@ -17,6 +17,7 @@ public extension Data {
     ///
     /// - parameter offset: The offset from where the bytes are to be read.
     /// - returns: The value of type of the return type.
+    /// 从偏移处读取一个目标类型的值
     func read<R: FixedWidthInteger>(fromOffset offset: Int = 0) -> R {
         let length = MemoryLayout<R>.size
         return subdata(in: offset ..< offset + length).withUnsafeBytes { $0.load(as: R.self) }

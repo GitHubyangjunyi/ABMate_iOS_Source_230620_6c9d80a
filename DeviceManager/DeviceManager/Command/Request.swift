@@ -37,7 +37,6 @@ open class Request: Command {
 }
 
 extension Request: Hashable {
-    
     public static func == (lhs: Request, rhs: Request) -> Bool {
         return lhs.hashValue == rhs.hashValue
     }
@@ -47,5 +46,4 @@ extension Request: Hashable {
         hasher.combine(commandType)
         hasher.combine(random)
     }
-    
 }

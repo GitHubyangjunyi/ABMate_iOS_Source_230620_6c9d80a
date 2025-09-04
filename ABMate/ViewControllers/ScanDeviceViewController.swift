@@ -16,37 +16,97 @@ import Toaster
 
 let SCAN_TIMEOUT: TimeInterval = 10
 
-class ScanDeviceViewController: UIViewController {
+// MARK: - 建立UI逻辑
+extension ScanDeviceViewController {
+    private func setupTableView() {
+        tableView = UITableView()
+        tableView.backgroundColor = .white
+        tableView.dataSource = self
+        tableView.delegate = self
+        view.addSubview(tableView)
+        tableView.snp.makeConstraints { make in
+            make.edges.equalToSuperview()
+        }
+        
+        refreshControl = UIRefreshControl()
+        refreshControl.addTarget(self, action: #selector(startScanningDeviceIfNeeded), for: .valueChanged)
+        tableView.refreshControl = refreshControl
+    }
     
-    weak var logger: LoggerDelegate? = DefaultLogger.shared
+    private func setupViews() {
+        // 配置导航栏功能按钮
+        scanIndicator = UIActivityIndicatorView(style: .medium)
+        scanIndicator.isHidden = true
+        // 如果有navigationController，则放到右上角显示，没有则放在视图中间
+        if let _ = navigationController {
+            startScanButton = UIBarButtonItem(barButtonSystemItem: .play, target: self, action: #selector(startScanningDeviceIfNeeded))
+            stopScanButton = UIBarButtonItem(barButtonSystemItem: .pause, target: self, action: #selector(stopScanning))
+            scanIndicatorItem = UIBarButtonItem(customView: scanIndicator)
+            navigationItem.rightBarButtonItems = [startScanButton, stopScanButton, scanIndicatorItem]
+        } else {
+            view.addSubview(scanIndicator)
+            scanIndicator.snp.makeConstraints { make in
+                make.center.equalToSuperview()
+            }
+        }
+        
+        // 停止扫描没有发现任何设备标签(这个控制器没有使用超时计时器)
+        timeoutLabel = UILabel()
+        timeoutLabel.text = "device_not_found".localized
+        timeoutLabel.sizeToFit()
+        timeoutLabel.isHidden = true
+        view.addSubview(timeoutLabel)
+        timeoutLabel.snp.makeConstraints { make in
+            make.center.equalToSuperview()
+        }
+        
+        // 引导配对视图
+        self.pairingGuideView = {
+            let coverView = UIView(frame: UIScreen.main.bounds)
+            coverView.backgroundColor = .black
+            
+            let guideLabel = UILabel()
+            guideLabel.text = "pairing_guide_description".localized
+            guideLabel.sizeToFit()
+            guideLabel.numberOfLines = 0
+            guideLabel.textColor = .yellow
+            coverView.addSubview(guideLabel)
+            guideLabel.translatesAutoresizingMaskIntoConstraints = false
+            let xConstraint = NSLayoutConstraint(item: guideLabel, attribute: .centerX, relatedBy: .equal, toItem: coverView, attribute: .centerX, multiplier: 1.0, constant: 0)
+            let yConstraint = NSLayoutConstraint(item: guideLabel, attribute: .centerY, relatedBy: .equal, toItem: coverView, attribute: .centerY, multiplier: 1.0, constant: 0)
+            let leadingConstrait = NSLayoutConstraint(item: guideLabel, attribute: .leading, relatedBy: .equal, toItem: coverView, attribute: .leadingMargin, multiplier: 1.0, constant: 0)
+            let trailingConstrait = NSLayoutConstraint(item: guideLabel, attribute: .trailing, relatedBy: .equal, toItem: coverView, attribute: .trailingMargin, multiplier: 1.0, constant: 0)
+            coverView.addConstraints([xConstraint, yConstraint, leadingConstrait, trailingConstrait])
+            
+            return coverView
+        }()
+    }
+}
+
+// MARK: - 比较无关紧要的逻辑
+extension ScanDeviceViewController {
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        stopScanning()
+    }
     
-    var delegate: ((ABDevice) -> Void)?
+    // MARK: - 覆盖屏幕的提示语展示与隐藏逻辑
+    private func showPairingGuideView() {
+        if let keyWindow = UIWindow.key {
+            self.pairingGuideView.alpha = 0
+            keyWindow.addSubview(self.pairingGuideView)
+            UIView.animate(withDuration: 0.5) {
+                self.pairingGuideView.alpha = 0.3
+            }
+        }
+    }
     
-    private let viewModel = ScannerViewModel.shared
-    private let disposeBag = DisposeBag()
-    
-    private var tableView: UITableView!
-    private var pairingGuideView: UIView!
-    
-    private var discoveredDevices: [ABDevice] = []
-    
-    private var refreshControl: UIRefreshControl!
-    private var startScanButton: UIBarButtonItem!
-    private var stopScanButton: UIBarButtonItem!
-    private var scanIndicator: UIActivityIndicatorView!
-    private var scanIndicatorItem: UIBarButtonItem!
-    private var timeoutLabel: UILabel!
-    private var noticeLabel: UILabel!
-    
-    // MARK: - 目前持有的设备
-    private var pairingDevice: ABDevice? = nil
-    private let pairingTimeout: TimeInterval = 10
-    private var pairingTimeoutHandler: DispatchWorkItem?
-    private let pairingTimeoutQueue: DispatchQueue = DispatchQueue(label: "PAIRING_TIMEOUT")
-    
-    func dealloc() {
-        NotificationCenter.default.removeObserver(self, name: UIApplication.willEnterForegroundNotification, object: nil)
-        NotificationCenter.default.removeObserver(self, name: UIApplication.didEnterBackgroundNotification, object: nil)
+    private func hidePairingGuideView() {
+        UIView.animate(withDuration: 0.5) {
+            self.pairingGuideView.alpha = 0
+        } completion: { _ in
+            self.pairingGuideView.removeFromSuperview()
+        }
     }
     
     @objc private func exit() {
@@ -56,6 +116,42 @@ class ScanDeviceViewController: UIViewController {
             dismiss(animated: true)
         }
     }
+}
+
+class ScanDeviceViewController: UIViewController {
+    
+    func dealloc() {
+        NotificationCenter.default.removeObserver(self, name: UIApplication.willEnterForegroundNotification, object: nil)
+        NotificationCenter.default.removeObserver(self, name: UIApplication.didEnterBackgroundNotification, object: nil)
+    }
+    
+    private let disposeBag = DisposeBag()
+    
+    weak var logger = DefaultLogger.shared
+    
+    var delegate: ((ABDevice) -> Void)?                     // 连接回调
+    
+    private let viewModel = ScannerViewModel.shared
+    
+    private var tableView: UITableView!
+    private var refreshControl: UIRefreshControl!
+    private var pairingGuideView: UIView!                   // 全屏幕提示语视图
+    
+    private var scanIndicator: UIActivityIndicatorView!
+    private var startScanButton: UIBarButtonItem!
+    private var stopScanButton: UIBarButtonItem!
+    private var scanIndicatorItem: UIBarButtonItem!
+    private var timeoutLabel: UILabel!
+    
+    private var discoveredDevices: [ABDevice] = []
+    
+    // MARK: - 目前持有的设备
+    private var pairingDevice: ABDevice? = nil
+    
+    // MARK: - 用户跳转到设置连接计时器
+    private let pairingTimeout: TimeInterval = 10
+    private var pairingTimeoutHandler: DispatchWorkItem?
+    private let pairingTimeoutQueue: DispatchQueue = DispatchQueue(label: "PAIRING_TIMEOUT")
     
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -123,115 +219,36 @@ class ScanDeviceViewController: UIViewController {
         startScanningDeviceIfNeeded()
     }
     
-    override func viewDidDisappear(_ animated: Bool) {
-        super.viewDidDisappear(animated)
-        stopScanning()
+    // MARK: - 开始扫描的逻辑
+    @objc private func startScanningDeviceIfNeeded() {
+        tableView.isHidden = false
+        startScanning()
     }
     
-    private func setupTableView() {
-        tableView = UITableView()
-        tableView.backgroundColor = .white
-        tableView.dataSource = self
-        tableView.delegate = self
-        view.addSubview(tableView)
-        tableView.snp.makeConstraints { make in
-            make.edges.equalToSuperview()
-        }
+    private func startScanning() {
+        discoveredDevices.removeAll()
+        tableView.reloadData()
         
-        refreshControl = UIRefreshControl()
-        refreshControl.addTarget(self, action: #selector(startScanningDeviceIfNeeded), for: .valueChanged)
-        tableView.refreshControl = refreshControl
-    }
-    
-    private func setupViews() {
-        scanIndicator = UIActivityIndicatorView(style: .medium)
-        // 如果有navigationController，则放到右上角显示，没有则放在视图中间
-        if let _ = navigationController {
-            startScanButton = UIBarButtonItem(barButtonSystemItem: .play, target: self, action: #selector(startScanningDeviceIfNeeded))
-            stopScanButton = UIBarButtonItem(barButtonSystemItem: .pause, target: self, action: #selector(stopScanning))
-            scanIndicatorItem = UIBarButtonItem(customView: scanIndicator)
-            navigationItem.rightBarButtonItems = [startScanButton, stopScanButton, scanIndicatorItem]
-        } else {
-            view.addSubview(scanIndicator)
-            scanIndicator.snp.makeConstraints { make in
-                make.center.equalToSuperview()
-            }
-        }
-        // 隐藏
-        scanIndicator.isHidden = true
-        
-        timeoutLabel = UILabel()
-        timeoutLabel.text = "device_not_found".localized
-        timeoutLabel.sizeToFit()
-        view.addSubview(timeoutLabel)
-        timeoutLabel.snp.makeConstraints { make in
-            make.center.equalToSuperview()
-        }
-        // 隐藏
-        timeoutLabel.isHidden = true
-        
-        noticeLabel = UILabel()
-        noticeLabel.text = "no_active_device".localized
-        noticeLabel.sizeToFit()
-        view.addSubview(noticeLabel)
-        noticeLabel.snp.makeConstraints { make in
-            make.center.equalToSuperview()
-        }
-        // 隐藏
-        noticeLabel.isHidden = true
-        
-        // 引导配对视图
-        self.pairingGuideView = {
-            let coverView = UIView(frame: UIScreen.main.bounds)
-            coverView.backgroundColor = .black
-            
-            let guideLabel = UILabel()
-            guideLabel.text = "pairing_guide_description".localized
-            guideLabel.textColor = .yellow
-            guideLabel.numberOfLines = 0
-            guideLabel.sizeToFit()
-            coverView.addSubview(guideLabel)
-            // layout
-            guideLabel.translatesAutoresizingMaskIntoConstraints = false
-            let xConstraint = NSLayoutConstraint(item: guideLabel, attribute: .centerX, relatedBy: .equal, toItem: coverView, attribute: .centerX, multiplier: 1.0, constant: 0)
-            let yConstraint = NSLayoutConstraint(item: guideLabel, attribute: .centerY, relatedBy: .equal, toItem: coverView, attribute: .centerY, multiplier: 1.0, constant: 0)
-            let leadingConstrait = NSLayoutConstraint(item: guideLabel, attribute: .leading, relatedBy: .equal, toItem: coverView, attribute: .leadingMargin, multiplier: 1.0, constant: 0)
-            let trailingConstrait = NSLayoutConstraint(item: guideLabel, attribute: .trailing, relatedBy: .equal, toItem: coverView, attribute: .trailingMargin, multiplier: 1.0, constant: 0)
-            coverView.addConstraints([xConstraint, yConstraint, leadingConstrait, trailingConstrait])
-            
-            return coverView
-        }()
-    }
-    
-    private func showPairingGuideView() {
-        if let keyWindow = UIWindow.key {
-            self.pairingGuideView.alpha = 0
-            keyWindow.addSubview(self.pairingGuideView)
-            UIView.animate(withDuration: 0.5) {
-                self.pairingGuideView.alpha = 0.3
-            }
-        }
-    }
-    
-    private func hidePairingGuideView() {
-        UIView.animate(withDuration: 0.5) {
-            self.pairingGuideView.alpha = 0
-        } completion: { _ in
-            self.pairingGuideView.removeFromSuperview()
-        }
+        viewModel.startScanning()
+        updateUIScanStarted()
     }
     
     private func updateUIScanStarted() {
         scanIndicator.startAnimating()
         scanIndicator.isHidden = false
         timeoutLabel.isHidden = true
-        noticeLabel.isHidden = true
         
         refreshControl.endRefreshing()
         
         if let _ = navigationController {
             navigationItem.rightBarButtonItems = [stopScanButton, scanIndicatorItem]
         }
+    }
+    
+    // MARK: - 停止扫描的逻辑
+    @objc private func stopScanning() {
+        viewModel.stopScanning()
+        updateUIScanStopped()
     }
     
     private func updateUIScanStopped() {
@@ -241,51 +258,19 @@ class ScanDeviceViewController: UIViewController {
         if let _ = navigationController {
             navigationItem.rightBarButtonItems = [startScanButton, scanIndicatorItem]
         }
-
+        
         #if DEBUG
             for device in discoveredDevices {
                 logger?.v(.scannerVC, "Device: \(device)")
             }
         #endif
     }
-    
-    @objc
-    private func startScanningDeviceIfNeeded() {
-        // Name filtering
-//        guard let deviceName = Utils.currentAudioOutputDeviceName,
-//              deviceName.hasPrefix(Utils.DEVICE_NAME_PREFIX) else {
-//            // 提示需要先连接设备
-//            noticeLabel.isHidden = false
-//            tableView.isHidden = true
-//            scanIndicator.stopAnimating()
-//            return
-//        }
-//        logger?.v(.scannerVC, "AudioOutputPortname: \(deviceName)")
-        
-        tableView.isHidden = false
-        noticeLabel.isHidden = true
-        startScanning()
-    }
-    
-    private func startScanning() {
-        discoveredDevices.removeAll()
-        tableView.reloadData()
-        
-        viewModel.startScanning()
-        
-        updateUIScanStarted()
-    }
-    
-    @objc
-    private func stopScanning() {
-        viewModel.stopScanning()
-        updateUIScanStopped()
-    }
-    
+}
+
+// MARK: - 前后台切换以及耳机状态变化通知
+private extension ScanDeviceViewController {
     private func setupNotifications() {
-        // Get the default notification center instance.
         let nc = NotificationCenter.default
-        
         nc.addObserver(self, selector: #selector(handleRouteChange), name: AVAudioSession.routeChangeNotification, object: nil)
         nc.addObserver(self, selector: #selector(willEnterForeground), name: UIApplication.willEnterForegroundNotification, object: nil)
         nc.addObserver(self, selector: #selector(didEnterBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
@@ -304,9 +289,13 @@ class ScanDeviceViewController: UIViewController {
             // 如果还没有，则自动开启扫描，扫描程序会判断广播的BLE设备是否是已经连接的音频设备
             if let earbuds = viewModel.activeDevice.value as? ABEarbuds,
                earbuds.btAddress == Utils.bluetoothAudioDeviceAddress {
-                DispatchQueue.main.async { self.exit() }
+                DispatchQueue.main.async {
+                    self.exit()
+                }
             } else {
-                DispatchQueue.main.async { self.startScanningDeviceIfNeeded() }
+                DispatchQueue.main.async {
+                    self.startScanningDeviceIfNeeded()
+                }
             }
         default: ()
         }
@@ -333,26 +322,6 @@ class ScanDeviceViewController: UIViewController {
     }
 }
 
-private extension ScanDeviceViewController {
-    private func getSignalText(from device: ABDevice) -> String? {
-        var signalText: String? = nil
-        if let rssiPercent = device.rssiPercent {
-            if rssiPercent > 65 {
-                signalText = "🀡"
-            } else if rssiPercent > 45 {
-                signalText = "🀟"
-            } else if rssiPercent > 28 {
-                signalText = "🀝"
-            } else if rssiPercent > 10 {
-                signalText = "🀛"
-            } else {
-                signalText = "🀙"
-            }
-        }
-        return signalText
-    }
-}
-
 // MARK: - 表格数据源
 extension ScanDeviceViewController: UITableViewDataSource {
     func numberOfSections(in tableView: UITableView) -> Int {
@@ -360,7 +329,7 @@ extension ScanDeviceViewController: UITableViewDataSource {
     }
     
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        return discoveredDevices.count
+        discoveredDevices.count
     }
     
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
@@ -387,15 +356,12 @@ extension ScanDeviceViewController: UITableViewDataSource {
         }
         
         cell.textLabel?.text = title
-
-        // For ABEarbuds
+        
         if let earbuds = device as? ABEarbuds {
             cell.detailTextLabel?.text = "\(earbuds.btAddress)"
         } else {
-            // For iOS Bluetooth peripheral
             cell.detailTextLabel?.text = "\(device.peripheral.identifier)"
         }
-
         return cell!
     }
 }
@@ -406,14 +372,13 @@ extension ScanDeviceViewController: UITableViewDelegate {
         stopScanning()
         
         let device = self.discoveredDevices[indexPath.row]
-        // Only ABEarbuds for now
         if let earbuds = device as? ABEarbuds {
             if earbuds.isConnected {
                 // 理论上不会进到这里来，因为连接到本机的会自动连接，未连接到本机的不会添加到设备列表
                 self.delegate?(device)
                 exit()
             } else {
-                if #available(iOS 13.2, *), device.supportCTKD {
+                if device.supportCTKD {// 不走这个逻辑走👇的startPairingGuide(device: device)
                     // 监听连接状态，连接后退出
                     // 使用registerForConnectionEvents（需要把代理接口拉出来）
                     // 或者监听蓝牙音频连接事件（目前使用这种）
@@ -427,6 +392,7 @@ extension ScanDeviceViewController: UITableViewDelegate {
         }
     }
     
+    // MARK: - 展示引导用户去设置连接弹窗
     private func startPairingGuide(device: ABDevice) {
         let alertController = UIAlertController(title: "goto_system_settings".localized, message: "pairing_guide_description".localized, preferredStyle: .alert)
         alertController.addAction(UIAlertAction(title: "ok".localized, style: .default, handler: { action in
@@ -450,21 +416,40 @@ extension ScanDeviceViewController: UITableViewDelegate {
     }
     
     private func handlePairingTimeout() {
-        pairingTimeoutHandler = nil
         pairingDevice = nil
+        pairingTimeoutHandler = nil
         
         DispatchQueue.main.async {
             self.stopScanning()
             self.hidePairingGuideView()
             // Toast(text: "pairing_timeout".localized).show()
-            let alertController = UIAlertController(title: nil,
-                                                    message: "pairing_timeout".localized,
-                                                    preferredStyle: .alert)
+            let alertController = UIAlertController(title: nil, message: "pairing_timeout".localized, preferredStyle: .alert)
             alertController.addAction(UIAlertAction(title: "ok".localized, style: .default, handler: { _ in
                 // FIXME: 是否需要重新开始扫描呢？
                 // self.startScanningDeviceIfNeeded()
             }))
             self.present(alertController, animated: true)
         }
+    }
+}
+
+// MARK: - 获取信号强度图标
+private extension ScanDeviceViewController {
+    private func getSignalText(from device: ABDevice) -> String? {
+        var signalText: String? = nil
+        if let rssiPercent = device.rssiPercent {
+            if rssiPercent > 65 {
+                signalText = "🀡"
+            } else if rssiPercent > 45 {
+                signalText = "🀟"
+            } else if rssiPercent > 28 {
+                signalText = "🀝"
+            } else if rssiPercent > 10 {
+                signalText = "🀛"
+            } else {
+                signalText = "🀙"
+            }
+        }
+        return signalText
     }
 }

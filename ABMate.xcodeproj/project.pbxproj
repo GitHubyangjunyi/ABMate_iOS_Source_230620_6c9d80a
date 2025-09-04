@@ -181,6 +181,9 @@
 			children = (
 				1C7E10432E6845D20090B143 /* AppLaunching */,
 				44EED01827BE3A22009539B8 /* BluetoothManager.swift */,
+				44EECFBA27BA6D6A009539B8 /* BaseViewModel.swift */,
+				44EECFBC27BA6D6A009539B8 /* DeviceRepository.swift */,
+				446D95852803D74D00E54087 /* DefaultDeviceCommManager.swift */,
 				44A66B752841C56A008638EE /* GlobalConfig.swift */,
 				44EED03227C8D593009539B8 /* EQ */,
 				44EECF9627BA3D40009539B8 /* ViewControllers */,
@@ -280,11 +283,8 @@
 		44EECFB927BA6D6A009539B8 /* ViewModels */ = {
 			isa = PBXGroup;
 			children = (
-				446D95852803D74D00E54087 /* DefaultDeviceCommManager.swift */,
-				44EECFBA27BA6D6A009539B8 /* BaseViewModel.swift */,
 				44EECFBB27BA6D6A009539B8 /* SharedViewModel.swift */,
 				4401FF9C280954F5000ED4D3 /* ScannerViewModel.swift */,
-				44EECFBC27BA6D6A009539B8 /* DeviceRepository.swift */,
 			);
 			path = ViewModels;
 			sourceTree = "<group>";

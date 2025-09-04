@@ -10,6 +10,7 @@ import RxRelay
 import CoreBluetooth
 import DeviceManager
 
+// MARK: - 直接看 BaseViewModel 这个ViewModel基本就是 BaseViewModel
 class ScannerViewModel: BaseViewModel {
     
     static let shared = ScannerViewModel()
@@ -24,10 +25,10 @@ class ScannerViewModel: BaseViewModel {
     }
     
     var latestDiscoveredPeripheral: BehaviorRelay<ABDevice?> {
-        return sharedDeviceRepo.latestDiscoveredDevice
+        sharedDeviceRepo.latestDiscoveredDevice
     }
     
     var discoveredPeripherals: BehaviorRelay<[ABDevice]> {
-        return sharedDeviceRepo.discoveredDevices
+        sharedDeviceRepo.discoveredDevices
     }
 }

@@ -9,6 +9,12 @@ import Foundation
 
 open class ByteBuffer {
     
+    public enum Endianness {
+        case little
+        case big
+    }
+    
+    // MARK: - 将数据包包起来进行处理
     public static func wrap(_ data: Data) -> ByteBuffer {
         let bb = ByteBuffer(size: data.count)
         bb.buffer = [UInt8].init(repeating: 0, count: data.count)
@@ -20,11 +26,46 @@ open class ByteBuffer {
         let data = Data(array)
         return wrap(data)
     }
+    
+    // MARK: - 数据包容器
+    private var buffer = [UInt8]()
+    private var currentIndex: Int = 0
 
+    private var currentEndianness: Endianness = .little
+    private let hostEndianness: Endianness = OSHostByteOrder() == OSLittleEndian ? .little : .big
+    
+    // MARK: - 初始化
     public init(size: Int) {
         buffer.reserveCapacity(size)
     }
-
+    
+    // MARK: - 获取当前索引的值，并且索引后移
+    public func get() -> UInt8 {
+        let result = buffer[currentIndex]
+        currentIndex += 1
+        return result
+    }
+    
+    public var remainning: Int {
+        buffer.count - position
+    }
+    
+    public var position: Int {
+        get {
+            currentIndex
+        }
+        set {
+            currentIndex = newValue
+        }
+    }
+    
+    // MARK: - 将数据读到目标数据数组中
+    public func get(_ dst: inout Data) {
+        for i in 0..<dst.count {
+            dst[i] = get()
+        }
+    }
+    
     public func allocate(_ size: Int) {
         buffer = [UInt8]()
         buffer.reserveCapacity(size)
@@ -51,24 +92,12 @@ open class ByteBuffer {
     public func data() -> Data {
         return Data(buffer)
     }
-
-    public var position: Int {
-        get {
-            currentIndex
-        }
-        set {
-            currentIndex = newValue
-        }
-    }
-    
-    public var remainning: Int { buffer.count - position }
     
     public func hasRemaining() -> Bool { currentIndex < buffer.count }
     
     public func rewind() {
         position = 0
     }
-    
     
     @discardableResult
     public func put<T: FixedWidthInteger>(_ value: T) -> ByteBuffer {
@@ -123,13 +152,6 @@ open class ByteBuffer {
         buffer.append(contentsOf: data)
         return self
     }
-    
-
-    public func get() -> UInt8 {
-        let result = buffer[currentIndex]
-        currentIndex += 1
-        return result
-    }
 
     public func get(_ index: Int) -> UInt8 {
         return buffer[index]
@@ -173,18 +195,6 @@ open class ByteBuffer {
             dst[offset + i] = get()
         }
     }
-    
-    public func get(_ dst: inout Data) {
-        for i in 0..<dst.count {
-            dst[i] = get()
-        }
-    }
-    
-
-    public enum Endianness {
-        case little
-        case big
-    }
 
     private func to<T>(_ value: T) -> [UInt8] {
         var value = value
@@ -196,10 +206,4 @@ open class ByteBuffer {
             $0.load(fromByteOffset: 0, as: T.self)
         }
     }
-
-    private var buffer = [UInt8]()
-    private var currentIndex: Int = 0
-
-    private var currentEndianness: Endianness = .little
-    private let hostEndianness: Endianness = OSHostByteOrder() == OSLittleEndian ? .little : .big
 }

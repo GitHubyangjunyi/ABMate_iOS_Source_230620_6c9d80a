@@ -8,6 +8,7 @@
 import Foundation
 import Utils
 
+// MARK: - 请求的响应型命令回复
 open class Response: Command {
     
     private let command: UInt8
@@ -33,9 +34,7 @@ open class Response: Command {
 }
 
 extension Response: CustomStringConvertible {
-    
     public var description: String {
         return "Response: command=\(command), commandType=\(commandType), payload=\(commandData.hex)"
     }
-    
 }

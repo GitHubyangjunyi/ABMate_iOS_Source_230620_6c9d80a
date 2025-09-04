@@ -7,6 +7,7 @@
 
 import Foundation
 
+// MARK: - 设备Notify型命令回复
 open class Notification: Command {
     
     private let command: UInt8
@@ -28,5 +29,4 @@ open class Notification: Command {
     public override func getCommandType() -> UInt8 { commandType }
     
     public override func getPayload() -> Data { commandData }
-    
 }

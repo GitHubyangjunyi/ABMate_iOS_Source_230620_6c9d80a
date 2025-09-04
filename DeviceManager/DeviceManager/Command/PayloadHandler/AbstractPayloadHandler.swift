@@ -7,6 +7,7 @@
 
 import Foundation
 
+// MARK: - 抽象数据包处理类
 open class AbstractPayloadHandler: PayloadHandler {
     
     public private(set) var payload: Data
@@ -18,5 +19,4 @@ open class AbstractPayloadHandler: PayloadHandler {
     open func callAsFunction() -> Any? {
         fatalError("Implement in subclass")
     }
-    
 }

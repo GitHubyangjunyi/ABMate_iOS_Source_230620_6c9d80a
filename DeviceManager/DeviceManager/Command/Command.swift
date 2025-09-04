@@ -7,6 +7,7 @@
 
 import Foundation
 
+// MARK: - 命令与响应协议
 open class Command: CommandProtocol {
     
     public static let COMMAND_TYPE_REQUEST: UInt8       = 1

@@ -3,12 +3,13 @@
 //  ABMateDemo
 //
 //  Created by Bluetrum.
-//  
+//
 
 import Foundation
 import CoreBluetooth
 import DeviceManager
 
+// MARK: - 广播纸店取值便利方法
 public extension Dictionary where Key == String, Value == Any {
     
     /// Returns the value under the Complete or Shortened Local Name
@@ -24,6 +25,7 @@ public extension Dictionary where Key == String, Value == Any {
         return manufacturerData
     }
     
+    // MARK: - 从广播字典获取指定公司ID的厂商数据
     func manufacturerData(companyId: UInt16) -> Data? {
         guard let data = self[CBAdvertisementDataManufacturerDataKey] as? Data else {
             return nil
@@ -40,6 +42,7 @@ extension CBUUID {
 }
 
 extension Data {
+    // MARK: - 因为前两位不是公司ID，所以要跳过前两位
     func manufacturerData(companyId: UInt16) -> Data? {
         guard self.count >= 2, companyId == self.read() else {
             return nil

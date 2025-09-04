@@ -110,6 +110,7 @@ public class ABEarbuds: ABDevice {
         }
     }
     
+    // MARK: - ⚠️最终命令发送终点
     public override func sendRequestData(_ requestData: RequestData) {
         requestDataQueue.append(requestData)
         nextSend()
@@ -172,9 +173,7 @@ public class ABEarbuds: ABDevice {
 }
 
 // MARK: - CBPeripheralDelegate
-
 extension ABEarbuds: CBPeripheralDelegate {
-    
     public func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         if let services = peripheral.services {
             for service in services {

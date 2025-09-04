@@ -8,6 +8,7 @@
 import Foundation
 import Utils
 
+// MARK: - 设备信息广播模型
 public class DeviceBeacon: CustomStringConvertible {
     
     var byteBuffer: ByteBuffer!
@@ -56,7 +57,7 @@ public extension DeviceBeacon {
         //return (data.count == DeviceBeaconV1.BeaconLen2 && getDeviceBeaconVersion(data: data) == 1)
         //    || (data.count == DeviceBeaconV2.BeaconLen2 && getDeviceBeaconVersion(data: data) == 2)
         
-        let ss = (data.count == DeviceBeaconV1.BeaconLen2 && getDeviceBeaconVersion(data: data) == 1)
+        let _ = (data.count == DeviceBeaconV1.BeaconLen2 && getDeviceBeaconVersion(data: data) == 1)
         || (data.count == DeviceBeaconV2.BeaconLen2 && getDeviceBeaconVersion(data: data) == 2)
         
         

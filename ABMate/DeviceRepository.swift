@@ -3,7 +3,7 @@
 //  ABMateDemo
 //
 //  Created by Bluetrum.
-//  
+//
 
 import Foundation
 import CoreBluetooth
@@ -15,12 +15,11 @@ import UIKit
 // MARK: - 项目中负责管理蓝牙设备发现、连接、通信准备与设备信息聚合的中心层（Repository/协调者）。它把底层蓝牙事件、设备通信管理和上层业务/UI 用响应式数据流连接起来
 class DeviceRepository: NSObject {
     
-    weak var logger: LoggerDelegate? = DefaultLogger.shared
+    weak var logger = DefaultLogger.shared
     
     static let shared = DeviceRepository()
     
     // MARK: - Properties
-    
     private let bluetoothManager = BluetoothManager.shared
     
     private var workingDevice: ABDevice?
@@ -89,8 +88,7 @@ class DeviceRepository: NSObject {
     
     let deviceMaxPacketSize: BehaviorRelay<UInt16?> = BehaviorRelay(value: nil)
     
-    // MARK: - Public API
-    
+    // MARK: - 公共接口
     public override init() {
         super.init()
         self.bluetoothManager.delegate = self
@@ -112,17 +110,16 @@ class DeviceRepository: NSObject {
         isScanning = false
     }
     
+    // MARK: - 连接设备职责
     func connect(_ device: ABDevice) {
         workingDevice = device
         
         device.connectionStateCallback = self
         device.dataDelegate = self
         preparingDevice = device
-
+        
         var options: [String: Any] = [:]
-        if #available(iOS 13.2, *) {
-            options[CBConnectPeripheralOptionEnableTransportBridgingKey] = true
-        }
+        options[CBConnectPeripheralOptionEnableTransportBridgingKey] = true
         bluetoothManager.connect(device.peripheral, options: options)
         isOpened = true
     }
@@ -155,11 +152,9 @@ class DeviceRepository: NSObject {
         deviceMaxPacketSize.accept(nil)
     }
     
-    // MARK: - Implementation
-    
+    // MARK: - 将蓝牙管理类发现的设备转换为 ABDevice 并存储到发布者
     private func discoverDevice(_ device: ABDevice) {
-//        logger?.v(.deviceRepository, "Found device: \(device)")
-        
+        // logger?.v(.deviceRepository, "Found device: \(device)")
         _discoveredDevices.append(device)
         _latestDiscoveredDevice = device
     }
@@ -192,15 +187,11 @@ class DeviceRepository: NSObject {
         // 重置设备状态
         resetDeviceStatus()
     }
-    
 }
 
 // MARK: - BluetoothDelegate
-
 extension DeviceRepository: BluetoothDelegate {
-    
     func didUpdateState(_ state: CBManagerState) {
-        
         if state == .poweredOn {
             // TODO: move to another place
             // Listen bluetooth connection events
@@ -208,7 +199,6 @@ extension DeviceRepository: BluetoothDelegate {
 //                let ABMateServiceUUID = CBUUID(string: "FDB3")
 //                self.bluetoothManager.registerForConnectionEvents(options: [.serviceUUIDs: ABMateServiceUUID]) // TODO: options未定，预留
 //            }
-            
             if isOpened {
                 connect(workingDevice!)
             }
@@ -226,18 +216,17 @@ extension DeviceRepository: BluetoothDelegate {
     }
     
     func didDiscoverPeripheral(_ peripheral: CBPeripheral, advertisementData: [String : Any], RSSI: NSNumber) {
-        
         if let manufacturerData = advertisementData.manufacturerData(companyId: GlobalConfig.MANUFACTURER_ID),
            let deviceBeacon = DeviceBeacon.getDeviceBeacon(data: manufacturerData),
            deviceBeacon.brandId != GlobalConfig.BRAND_ID >> 16 {
             
-//            logger?.v(.deviceRepository, "\(deviceBeacon)")
+            // logger?.v(.deviceRepository, "\(deviceBeacon)")
             
             // 如果是耳机广播
             if let earbudsBeacon = deviceBeacon as? EarbudsBeacon {
                 // 如果广播里包含的地址和当前连接的音频设备相同（理所当然isConnected==true）
                 // 或者未连接
-                //if (earbudsBeacon.btAddress == Utils.bluetoothAudioDeviceAddress) || !earbudsBeacon.isConnected {
+                // if (earbudsBeacon.btAddress == Utils.bluetoothAudioDeviceAddress) || !earbudsBeacon.isConnected {
                     // 如果设备已经存在于列表，则更新状态
                     // 否则列表添加新设备
                     if let device = _discoveredDevices.first(where: { $0.peripheral == peripheral }) {
@@ -255,17 +244,13 @@ extension DeviceRepository: BluetoothDelegate {
                 //}
             }
         } else  {
-            
             if let manufacturerData = advertisementData.manufacturerData(companyId: GlobalConfig.MANUFACTURER_ID2) {
-                
                 print("✅manufacturerData = " + "\(manufacturerData.hex)")
-                
                 if let deviceBeacon = DeviceBeacon.getDeviceBeacon2(data: manufacturerData)
                     //,
                    //deviceBeacon.brandId == GlobalConfig.BRAND_ID >> 16
                 {
                     logger?.v(.deviceRepository, "\(deviceBeacon)")
-                    
                     // 如果是耳机广播
                     if let earbudsBeacon = deviceBeacon as? EarbudsBeacon {
                         // 如果广播里包含的地址和当前连接的音频设备相同（理所当然isConnected==true）
@@ -293,14 +278,11 @@ extension DeviceRepository: BluetoothDelegate {
                         //}
                     }
                 }
-                
             }
-            
         }
     }
     
     func didConnectedPeripheral(_ connectedPeripheral: CBPeripheral) {
-        
         if connectedPeripheral == workingDevice?.peripheral {
             logger?.i(.deviceRepository, "Connected to \(workingDevice!.name ?? "Unknown Device")")
             preparingDevice?.connect()
@@ -308,7 +290,6 @@ extension DeviceRepository: BluetoothDelegate {
     }
     
     func failToConnectPeripheral(_ peripheral: CBPeripheral, error: Error?) {
-        
         if let error = error {
             logger?.w(.deviceRepository, error)
         } else {
@@ -317,11 +298,8 @@ extension DeviceRepository: BluetoothDelegate {
     }
     
     func didDisconnectPeripheral(_ peripheral: CBPeripheral, error: Error?) {
-        
         if peripheral == self.workingDevice?.peripheral {
-            
             let deviceNotSupported = preparingDevice != nil
-
             if let error = error as NSError? {
                 switch error.code {
                 case 6, 7: logger?.e(.deviceRepository, error.localizedDescription)
@@ -334,9 +312,7 @@ extension DeviceRepository: BluetoothDelegate {
                     logger?.e(.deviceRepository, "Disconnected from \(peripheral.name ?? "Unknown Device") with error: Device not supported")
                 }
             }
-            
             self.workingDevice = nil
-            
             onDisconnected()
         }
     }
@@ -351,19 +327,16 @@ extension DeviceRepository: BluetoothDelegate {
             print("connectionEventDidOccur: unknown event")
         }
     }
-    
 }
 
 // MARK: - ConnectionStateCallback
-
 extension DeviceRepository: ConnectionStateCallback {
-    
+    // MARK: - 设备对象连接成功
     func onConnected(device: ABDevice) {
         deviceCommManager.commDelegate = device
         deviceCommManager.responseErrorHandler = self
         
         // 获取必要的信息
-        // Get necessary infomation
         requireNecessaryInfomation()
     }
     
@@ -385,34 +358,25 @@ extension DeviceRepository: ConnectionStateCallback {
         // 已经不处于认证状态
         preparingDevice = nil
     }
-    
 }
 
 // MARK: - DeviceDataDelegate
-
 extension DeviceRepository: DeviceDataDelegate {
-    
     func onReceiveData(_ data: Data) {
         logger?.d(.deviceRepository, "<- 0x\(data.hex)")
         deviceCommManager.handleData(data)
     }
-    
 }
 
 // MARK: - DeviceResponseErrorHandler
-
 extension DeviceRepository: DeviceResponseErrorHandler {
-    
     func onError(_ error: ResponseError) {
         logger?.d(.deviceRepository, "Device Response error: \(error)")
     }
-    
 }
 
 // MARK: - DeviceCommManager
-
 extension DeviceRepository {
-    
     var failureCompletion: RequestCompletion {
         return { _, result, timeout in
             // TODO: Handle error and failure
@@ -521,7 +485,6 @@ extension DeviceRepository {
         deviceCommManager.registerResponseCallable(command: Command.COMMAND_MULTIPOINT, callableType: TlvResponsePayloadHandler.self)
         deviceCommManager.sendRequest(request) { [weak self] request, result, timeout in
             self?.deviceCommManager.unregisterResponseCallable(command: Command.COMMAND_MULTIPOINT)
-            
             if let res = result as? TlvResponse,
                // TODO: 目前直接判断第一个
                res.first!.value == true {

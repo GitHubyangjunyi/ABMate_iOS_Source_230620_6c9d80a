@@ -19,6 +19,7 @@ protocol ResponseMergerDelegate: AnyObject {
     func onError(_ error: ResponseError)
 }
 
+// MARK: - 数据包重组器工具类
 class ResponseMerger {
     
     weak var delegate: ResponseMergerDelegate?
@@ -39,7 +40,6 @@ class ResponseMerger {
     }
     
     func merge(command: UInt8, commandType: UInt8, payload: Data, total: Int, index: Int) -> Bool {
-        
         // 如果totalFrame为空，则说明开始新一包
         if totalFrame == nil {
             // 新的一包index必须从0开始
@@ -106,5 +106,4 @@ class ResponseMerger {
         currentCommandType = nil
         expectedIndex = 0
     }
-    
 }
