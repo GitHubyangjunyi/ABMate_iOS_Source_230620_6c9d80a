@@ -9,7 +9,6 @@ import UIKit
 import DeviceManager
 import RxSwift
 import RxRelay
-import Toaster
 
 class MultipointViewController: UIViewController {
     
@@ -183,12 +182,12 @@ class MultipointViewController: UIViewController {
         
         viewModel.sendRequest(request) { result, timeout in
             if timeout {
-                Toast(text: "request_timeout".localized).show()
+                // Toast(text: "request_timeout".localized).show()
             } else if let result = result {
                 if result {
-                    Toast(text: "request_succeeded".localized).show()
+                   // Toast(text: "request_succeeded".localized).show()
                 } else {
-                    Toast(text: "request_failed".localized).show()
+                   // Toast(text: "request_failed".localized).show()
                 }
             }
         }

@@ -12,7 +12,6 @@ import SnapKit
 import RxSwift
 import Utils
 import DeviceManager
-import Toaster
 
 let SCAN_TIMEOUT: TimeInterval = 10
 

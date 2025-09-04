@@ -10,7 +10,6 @@ import SnapKit
 import RxSwift
 import Utils
 import DeviceManager
-import Toaster
 
 class AncSettingsViewController: UIViewController {
     
@@ -244,14 +243,14 @@ fileprivate extension AncSettingsViewController {
             
             if timeout {
                 self?.logger?.d(.functionVC, "Request timeout")
-                Toast(text: "request_timeout".localized).show()
+                // Toast(text: "request_timeout".localized).show()
             } else if let result = result {
                 if result {
                     self?.logger?.d(.functionVC, "Request succeeded")
-                    Toast(text: "request_succeeded".localized).show()
+                    // Toast(text: "request_succeeded".localized).show()
                 } else {
                     self?.logger?.d(.functionVC, "Request failed")
-                    Toast(text: "request_failed".localized).show()
+                    // Toast(text: "request_failed".localized).show()
                 }
             }
             
